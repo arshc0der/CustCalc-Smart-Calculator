@@ -993,7 +993,7 @@ void CustCalc::unit_converter_theme_manager(){
                                        "}"
 
                                        "QComboBox::down-arrow {"
-                                       "image: url(:/resources/icons/down-white.png);"
+                                       "image: url(:/resources/icons/down-white.svg);"
                                        "width: 10px;"
                                        "height: 10px;"
                                        "}";
@@ -1043,7 +1043,7 @@ void CustCalc::unit_converter_theme_manager(){
                                       "}"
 
                                       "QComboBox::down-arrow {"
-                                      "image: url(:/resources/icons/down-black.png);"
+                                      "image: url(:/resources/icons/down-black.svg);"
                                       "width: 10px;"
                                       "height: 10px;"
                                       "}";

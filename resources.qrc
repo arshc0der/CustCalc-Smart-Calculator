@@ -41,8 +41,7 @@
         <file>resources/units_icons/thermometer-white.svg</file>
         <file>resources/units_icons/Weight-black.svg</file>
         <file>resources/units_icons/Weight-white.svg</file>
-        <file>resources/icons/down-black.png</file>
-        <file>resources/icons/down-white.png</file>
         <file>logo.ico</file>
+        <file>resources/pro/calc.svg</file><file>resources/pro/graph.svg</file><file>resources/pro/fin.svg</file><file>resources/pro/prog.svg</file><file>resources/pro/work.svg</file><file>resources/pro/classic.svg</file><file>resources/pro/logo.svg</file><file>resources/pro/dash.svg</file><file>resources/pro/ai.svg</file><file>resources/pro/add.svg</file><file>resources/pro/pdf.svg</file><file>resources/pro/home.svg</file><file>resources/pro/stats.svg</file><file>resources/pro/conv.svg</file><file>resources/pro/pen.svg</file><file>resources/pro/marker.svg</file><file>resources/pro/eraser.svg</file><file>resources/pro/line.svg</file><file>resources/pro/arrow.svg</file><file>resources/pro/rect.svg</file><file>resources/pro/ellipse.svg</file><file>resources/pro/text.svg</file><file>resources/pro/undo.svg</file><file>resources/pro/redo.svg</file><file>resources/pro/save.svg</file><file>resources/pro/trash.svg</file><file>resources/pro/image.svg</file><file>resources/pro/lab.svg</file><file>resources/pro/plot.svg</file>
     </qresource>
 </RCC>

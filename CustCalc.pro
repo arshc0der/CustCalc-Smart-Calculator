@@ -1,8 +1,11 @@
-QT       += core gui
+QT       += core gui svg network
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++17
+INCLUDEPATH += pro
+msvc: QMAKE_CXXFLAGS += /utf-8
+DEFINES += _USE_MATH_DEFINES
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -12,12 +15,18 @@ SOURCES += \
     configurationmanager.cpp \
     main.cpp \
     custcalc.cpp \
-    settingsdashboard.cpp
+    settingsdashboard.cpp \
+    pro/expr.cpp \
+    pro/prowidgets.cpp \
+    pro/prowindow.cpp
 
 HEADERS += \
     configurationmanager.h \
     custcalc.h \
-    settingsdashboard.h
+    settingsdashboard.h \
+    pro/expr.h \
+    pro/prowidgets.h \
+    pro/prowindow.h
 
 FORMS += \
     custcalc.ui \

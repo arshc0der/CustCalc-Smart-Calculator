@@ -2,7 +2,7 @@
 #define CUSTCALC_H
 
 #include <QMainWindow>
-#include "ConfigurationManager.h"
+#include "configurationmanager.h"
 #include "settingsdashboard.h"
 #include <QListWidgetItem>
 

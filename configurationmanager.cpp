@@ -1,4 +1,4 @@
-#include "ConfigurationManager.h"
+#include "configurationmanager.h"
 #include <QColor>
 #include <QSettings>
 #include <QStandardPaths>
