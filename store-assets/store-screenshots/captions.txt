@@ -1,0 +1,12 @@
+CustCalc - Microsoft Store listing text (suggested)
+Short: 200+ calculators, graphs, statistics and finance tools in one fast, offline, open-source app.
+Screenshot captions:
+01 200+ calculators. One app.
+02 Calculate anything.
+03 See math in 3D.
+04 Plot with precision.
+05 Plan your money.
+06 Understand your data.
+07 Build your own dashboard.
+08 Go deeper with Math Lab.
+Note: app screenshots still show "CustCalc Pro" in the title bar; retake them after renaming the app.

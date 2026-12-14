@@ -3,6 +3,9 @@
 #include <QImage>
 #include <QList>
 #include <QColor>
+#include <QVariantAnimation>
+#include <QPropertyAnimation>
+#include <QPainter>
 #include <QStringList>
 #include <vector>
 #include <QVector>
@@ -20,6 +23,8 @@ public:
     ~GraphView() { for (auto *e : ex_) delete e; }
     void setDark(bool d) { dark_ = d; update(); }
     void setAnimate(bool on) { animate_ = on; }
+    void setParam(double a) { a_ = a; update(); }
+    void setMode(int m) { mode_ = m; update(); }
     void setRotate(bool on) { rotate_ = on; }
     void resetView();
 protected:
@@ -27,10 +32,12 @@ protected:
     void mousePressEvent(QMouseEvent *e) override { last_ = e->pos(); }
     void mouseMoveEvent(QMouseEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
+    void leaveEvent(QEvent *) override { hover_ = QPoint(-1, -1); update(); }
 private:
+    QPoint hover_{-1, -1}; int mode_ = 0;
     void paint2d(QPainter &p);
     void paint3d(QPainter &p);
-    bool is3d_, dark_ = false, animate_ = false, rotate_ = false;
+    bool is3d_, dark_ = false, animate_ = false, rotate_ = false; double reveal_ = 1; QVariantAnimation *ranim_ = nullptr;
     std::vector<cc::Expr *> ex_;
     QString err_;
     QPoint last_;
@@ -84,4 +91,66 @@ protected:
 private:
     QVector<double> x_, y_;
     bool dark_ = false;
+};
+
+// Research chart: line, area, bar, scatter, histogram, pie, box plot.
+class DataChart : public QWidget {
+    Q_OBJECT
+public:
+    enum Type { Line, Area, Bar, Scatter, Histogram, Pie, Box };
+    explicit DataChart(QWidget *p = nullptr) : QWidget(p) { setMinimumHeight(220); }
+    void setData(Type t, const QString &title, const QStringList &names, const QVector<QVector<double>> &ys, const QStringList &xl, const QVector<double> &xn) {
+        bool changed = t != type_ || ys != ys_ || names != names_;
+        type_ = t; title_ = title; names_ = names; ys_ = ys; xl_ = xl; xn_ = xn; update();
+        if (changed) {
+            if (!anim_) { anim_ = new QVariantAnimation(this); anim_->setDuration(650); anim_->setEasingCurve(QEasingCurve::OutCubic); connect(anim_, &QVariantAnimation::valueChanged, this, [this](const QVariant &v) { prog_ = v.toDouble(); update(); }); }
+            anim_->stop(); anim_->setStartValue(0.0); anim_->setEndValue(1.0); anim_->start(); } }
+    void setDark(bool d) { dark_ = d; update(); }
+protected:
+    void paintEvent(QPaintEvent *) override;
+private:
+    Type type_ = Line; QString title_; QStringList names_, xl_; QVector<QVector<double>> ys_; QVector<double> xn_; bool dark_ = false; double prog_ = 1; QVariantAnimation *anim_ = nullptr;
+};
+
+// Soft cross-fade used when switching tabs.
+class FadeOverlay : public QWidget {
+    Q_OBJECT
+    Q_PROPERTY(qreal alpha READ alpha WRITE setAlpha)
+public:
+    explicit FadeOverlay(QWidget *p) : QWidget(p) { setAttribute(Qt::WA_TransparentForMouseEvents); hide(); }
+    qreal alpha() const { return a_; }
+    void setAlpha(qreal a) { a_ = a; update(); }
+    void setColor(const QColor &c) { c_ = c; }
+    void play() {
+        setGeometry(parentWidget()->rect()); raise(); show();
+        auto *an = new QPropertyAnimation(this, "alpha", this); an->setDuration(300); an->setStartValue(0.92); an->setEndValue(0.0); an->setEasingCurve(QEasingCurve::OutCubic);
+        connect(an, &QPropertyAnimation::finished, this, &QWidget::hide); an->start(QAbstractAnimation::DeleteWhenStopped); }
+protected:
+    void paintEvent(QPaintEvent *) override { QPainter p(this); QColor c = c_; c.setAlphaF(a_); p.fillRect(rect(), c); }
+private:
+    qreal a_ = 0; QColor c_ = Qt::white;
+};
+
+// Animated gradient banner for the Home screen.
+class HeroBanner : public QWidget {
+    Q_OBJECT
+public:
+    explicit HeroBanner(QWidget *p = nullptr) : QWidget(p) { setFixedHeight(120); connect(&t_, &QTimer::timeout, this, [this] { if (isVisible()) { ph_ += 0.03; update(); } }); t_.start(33); }
+    void setAccent(const QColor &c) { acc_ = c; update(); }
+protected:
+    void paintEvent(QPaintEvent *) override;
+private:
+    QTimer t_; double ph_ = 0; QColor acc_ = QColor("#007aff");
+};
+// Live picture for selected Hub calculators (shapes, projectile arc, BMI gauge, loan donut, growth curve, parabola).
+class VisualView : public QWidget {
+    Q_OBJECT
+public:
+    explicit VisualView(QWidget *p = nullptr) : QWidget(p) { setVisible(false); setMinimumHeight(190); }
+    void setDark(bool d) { dark_ = d; update(); }
+    void setVisual(const QString &name, const QVector<double> &v);
+protected:
+    void paintEvent(QPaintEvent *) override;
+private:
+    QString name_; QVector<double> v_; bool dark_ = false;
 };

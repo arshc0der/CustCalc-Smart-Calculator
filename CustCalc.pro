@@ -3,7 +3,11 @@ QT       += core gui svg network
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++17
+greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
+win32: LIBS += -lopengl32
 INCLUDEPATH += pro
+VERSION = 4.0.1
+DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 msvc: QMAKE_CXXFLAGS += /utf-8
 DEFINES += _USE_MATH_DEFINES
 
@@ -18,7 +22,8 @@ SOURCES += \
     settingsdashboard.cpp \
     pro/expr.cpp \
     pro/prowidgets.cpp \
-    pro/prowindow.cpp
+    pro/prowindow.cpp \
+    pro/glsurface.cpp
 
 HEADERS += \
     configurationmanager.h \
@@ -26,7 +31,15 @@ HEADERS += \
     settingsdashboard.h \
     pro/expr.h \
     pro/prowidgets.h \
-    pro/prowindow.h
+    pro/prowindow.h \
+    pro/glsurface.h \
+    pro/catalog.h \
+    pro/stats.h \
+    pro/numerics.h \
+    pro/chem.h \
+    pro/latex.h \
+    pro/devtools.h \
+    pro/sync.h
 
 FORMS += \
     custcalc.ui \

@@ -29,7 +29,7 @@ static const std::map<std::string, Fn>& fns() {
         auto itrig=[&](const char*n,double(*f)(double)){ m[n]=[f](const std::vector<double>&a,bool d){double r=f(a.at(0));return d?r*180/M_PI:r;}; };
         trig("sin",std::sin);trig("cos",std::cos);trig("tan",std::tan);itrig("asin",std::asin);itrig("acos",std::acos);itrig("atan",std::atan);
         one("sqrt",std::sqrt);one("cbrt",std::cbrt);one("ln",std::log);one("log",std::log10);one("exp",std::exp);one("abs",std::fabs);
-        one("floor",std::floor);one("ceil",std::ceil);one("round",std::round);one("fact",fact);
+        one("floor",std::floor);one("erf",std::erf);one("ceil",std::ceil);one("round",std::round);one("fact",fact);
         m["pow"]=[](auto&a,bool){return std::pow(a.at(0),a.at(1));};
         m["nCr"]=[](auto&a,bool){return fact(a.at(0))/(fact(a.at(1))*fact(a.at(0)-a.at(1)));};
         m["nPr"]=[](auto&a,bool){return fact(a.at(0))/fact(a.at(0)-a.at(1));};
@@ -91,7 +91,7 @@ struct Parser {
 double ev(const Node &n, const Ctx &c) {
     switch (n.t) {
     case 'n': return n.v;
-    case 'v': { if(n.n=="x")return c.x; if(n.n=="y")return c.y; if(n.n=="a")return c.a;
+    case 'v': { if(c.vars){ auto vi=c.vars->find(n.n); if(vi!=c.vars->end()) return vi->second; } if(n.n=="x")return c.x; if(n.n=="y")return c.y; if(n.n=="a")return c.a;
         auto it=K.find(n.n); if(it==K.end()) throw std::runtime_error("Unknown variable "+n.n); return it->second; }
     case 'u': return -ev(*n.k[0], c);
     case 'b': { double a=ev(*n.k[0],c), b=ev(*n.k[1],c), r; char o=n.n[0];
@@ -104,6 +104,48 @@ double ev(const Node &n, const Ctx &c) {
     return NAN;
 }
 }
+namespace {
+using Ser = std::vector<double>;
+struct TayErr { std::string m; };
+Ser smul(const Ser &a, const Ser &b) { size_t n = a.size(); Ser r(n, 0); for (size_t i = 0; i < n; ++i) for (size_t j = 0; i + j < n; ++j) r[i + j] += a[i] * b[j]; return r; }
+Ser sdiv(const Ser &a, const Ser &b) {
+    size_t n = a.size(), m = 0; while (m < n && std::fabs(b[m]) < 1e-300) ++m; if (m == n) throw TayErr{"Division by zero"};
+    for (size_t i = 0; i < m; ++i) if (std::fabs(a[i]) > 1e-12) throw TayErr{"The function has a pole at the expansion point"};
+    Ser aa(n, 0), bb(n, 0); for (size_t i = 0; i + m < n; ++i) { aa[i] = a[i + m]; bb[i] = b[i + m]; } Ser r(n, 0);
+    for (size_t k = 0; k < n; ++k) { double s = aa[k]; for (size_t j = 1; j <= k; ++j) s -= bb[j] * r[k - j]; r[k] = s / bb[0]; } return r; }
+Ser sexp(const Ser &a) { size_t n = a.size(); Ser r(n, 0); r[0] = std::exp(a[0]); for (size_t k = 1; k < n; ++k) { double s = 0; for (size_t j = 1; j <= k; ++j) s += j * a[j] * r[k - j]; r[k] = s / k; } return r; }
+void scs(const Ser &a, Ser &s, Ser &c) { size_t n = a.size(); s.assign(n, 0); c.assign(n, 0); s[0] = std::sin(a[0]); c[0] = std::cos(a[0]);
+    for (size_t k = 1; k < n; ++k) { double ss = 0, cc2 = 0; for (size_t j = 1; j <= k; ++j) { ss += j * a[j] * c[k - j]; cc2 += j * a[j] * s[k - j]; } s[k] = ss / k; c[k] = -cc2 / k; } }
+Ser sln(const Ser &a) { if (a[0] <= 0) throw TayErr{"ln is not defined at the expansion point"}; size_t n = a.size(); Ser r(n, 0); r[0] = std::log(a[0]);
+    for (size_t k = 1; k < n; ++k) { double s = 0; for (size_t j = 1; j < k; ++j) s += j * r[j] * a[k - j]; r[k] = (a[k] - s / k) / a[0]; } return r; }
+Ser ssqrt(const Ser &a) { if (a[0] <= 0) throw TayErr{"sqrt is not smooth at the expansion point"}; size_t n = a.size(); Ser r(n, 0); r[0] = std::sqrt(a[0]);
+    for (size_t k = 1; k < n; ++k) { double s = 0; for (size_t j = 1; j < k; ++j) s += r[j] * r[k - j]; r[k] = (a[k] - s) / (2 * r[0]); } return r; }
+Ser spow(const Ser &a, const Ser &b) {
+    bool constant = true; for (size_t i = 1; i < b.size(); ++i) if (b[i] != 0) constant = false;
+    if (constant && b[0] == std::floor(b[0]) && std::fabs(b[0]) <= 64) { int e = int(std::fabs(b[0])); Ser r(a.size(), 0); r[0] = 1; for (int i = 0; i < e; ++i) r = smul(r, a); if (b[0] < 0) { Ser one(a.size(), 0); one[0] = 1; r = sdiv(one, r); } return r; }
+    Ser l = sln(a); return sexp(smul(b, l)); }
+Ser tev(const Node &n, const Ctx &c, double x0, size_t N) {
+    Ser z(N, 0);
+    switch (n.t) {
+    case 'n': z[0] = n.v; return z;
+    case 'v': { if (n.n == "x") { z[0] = x0; if (N > 1) z[1] = 1; return z; } double v; if (c.vars && c.vars->count(n.n)) v = c.vars->at(n.n); else if (n.n == "y") v = c.y; else if (n.n == "a") v = c.a;
+        else { auto it = K.find(n.n); if (it == K.end()) throw TayErr{"Unknown variable " + n.n}; v = it->second; } z[0] = v; return z; }
+    case 'u': { Ser a = tev(*n.k[0], c, x0, N); for (auto &x : a) x = -x; return a; }
+    case 'b': { Ser a = tev(*n.k[0], c, x0, N), b = tev(*n.k[1], c, x0, N); char o = n.n[0];
+        if (o == '+') { for (size_t i = 0; i < N; ++i) a[i] += b[i]; return a; } if (o == '-') { for (size_t i = 0; i < N; ++i) a[i] -= b[i]; return a; }
+        if (o == '*') return smul(a, b); if (o == '/') return sdiv(a, b); if (o == '^') return spow(a, b); throw TayErr{"The % operator is not supported in a Taylor expansion"}; }
+    case 'f': { std::vector<Ser> a; for (auto &x : n.k) a.push_back(tev(*x, c, x0, N)); const std::string &f = n.n; if (a.empty()) throw TayErr{"Missing argument"};
+        if (f == "exp") return sexp(a[0]); if (f == "sin" || f == "cos") { Ser s, co; scs(a[0], s, co); return f == "sin" ? s : co; } if (f == "tan") { Ser s, co; scs(a[0], s, co); return sdiv(s, co); }
+        if (f == "ln") return sln(a[0]); if (f == "log") { Ser r = sln(a[0]); for (auto &x : r) x /= std::log(10.0); return r; } if (f == "sqrt") return ssqrt(a[0]);
+        if (f == "cbrt") { Ser l = sln(a[0]); for (auto &x : l) x /= 3; return sexp(l); } if (f == "pow" && a.size() == 2) return spow(a[0], a[1]); throw TayErr{"Taylor expansion does not support " + f + "()"}; }
+    }
+    return z; }
+}
+bool Expr::taylor(double x0, int order, std::vector<double> &coef, std::string *err) const {
+    if (!root_) { if (err) *err = err_; return false; } if (order < 0 || order > 30) { if (err) *err = "Order must be between 0 and 30"; return false; }
+    try { Ctx c; Ser s = tev(*root_, c, x0, size_t(order) + 9); coef.assign(s.begin(), s.begin() + order + 1); for (double v : coef) if (!std::isfinite(v)) throw TayErr{"The function is not smooth at that point"}; return true; }
+    catch (TayErr &e) { if (err) *err = e.m; return false; } catch (std::exception &e) { if (err) *err = e.what(); return false; } }
+
 Expr::Expr(const std::string &src) {
     try { Parser p(src); root_ = p.E(); if (p.i < p.t.size()) throw std::runtime_error("Unexpected '"+p.t[p.i]+"'"); }
     catch (std::exception &e) { err_ = e.what(); root_.reset(); }
