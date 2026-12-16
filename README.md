@@ -1,4 +1,4 @@
-# CustCalc Pro 4.0.1 (Qt C++)
+# CustCalc 4.1.1 (Qt C++)
 
 Open-source universal calculator built on the original CustCalc (Qt/C++, MIT). The original window, history and unit converter are kept
 and open from the **Classic + Units** entry in the new shell.
@@ -72,7 +72,7 @@ Backup file (save / restore-and-merge), sync folder (Dropbox, OneDrive, iCloud, 
 ## v3.8
 Math Lab: Taylor series (exact, via truncated power-series arithmetic: exp, sin, cos, tan, ln, log, sqrt, cbrt, powers, quotients with removable poles), eigenvalues (real and complex, up to 8x8), matrix product. Science Lab: Wilcoxon signed-rank test. First-run welcome tour and keyboard-shortcut guide (F1, also in Ctrl+K search). 807 automated checks.
 
-## 4.0.1 (this release)
+## 4.1.1 (this release)
 See `CHANGELOG.md`. If the 3D (OpenGL) tab cannot start on your graphics driver, the app says so and switches to the software 3D view automatically. To force software rendering for the whole app, set the environment variable `QT_OPENGL=software` before starting it.
 Build: open `CustCalc.pro` in Qt Creator (Qt 5.15+ or Qt 6 with the Svg, Network and OpenGL Widgets modules) and run. `tests/run_tests.sh` runs 807 numerical checks without Qt.
 

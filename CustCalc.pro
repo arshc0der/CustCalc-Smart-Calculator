@@ -6,9 +6,10 @@ CONFIG += c++17
 greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
 win32: LIBS += -lopengl32
 INCLUDEPATH += pro
-VERSION = 4.0.1
+VERSION = 4.1.1
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 msvc: QMAKE_CXXFLAGS += /utf-8
+gcc: QMAKE_CXXFLAGS += -Wno-misleading-indentation -Wno-unused-parameter
 DEFINES += _USE_MATH_DEFINES
 
 # You can make your code fail to compile if it uses deprecated APIs.
@@ -52,4 +53,4 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 RESOURCES += \
     resources.qrc
-    RC_ICONS = logo.ico
+    RC_ICONS = CustCalc.ico

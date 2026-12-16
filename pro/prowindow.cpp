@@ -12,11 +12,16 @@
 #include <QCloseEvent>
 #include <QGraphicsOpacityEffect>
 #ifndef APP_VERSION
-#define APP_VERSION "4.0.1"
+#define APP_VERSION "4.1.1"
 #endif
 #include <complex>
 #include <QShortcut>
 #include <QClipboard>
+#include <QMouseEvent>
+#include <QShowEvent>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QWindow>
 #include <QSpinBox>
 #include <QCryptographicHash>
 #include <QUrl>
@@ -175,14 +180,16 @@ QIcon ProWindow::icon(const QString &name) const {
 }
 
 ProWindow::ProWindow() {
-    setWindowTitle(QString("CustCalc Pro %1").arg(QString(APP_VERSION)));
-    setWindowIcon(QIcon(":/resources/pro/logo.svg"));
+    setWindowTitle("CustCalc");
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowMinMaxButtonsHint | Qt::WindowSystemMenuHint);       // our own title bar
+    setWindowOpacity(0);                                                                                                // faded in by showEvent
+    setWindowIcon(QIcon(":/resources/brand/app-tile-300.png"));
     resize(1280, 820); setMinimumSize(900, 600);               // fully resizable
     auto *root = new QWidget; auto *col = new QVBoxLayout(root); col->setContentsMargins(0, 0, 0, 0); col->setSpacing(0);
-    auto *hdr = new QWidget; hdr->setObjectName("header"); hdr->setFixedHeight(48);
-    auto *hl = new QHBoxLayout(hdr); hl->setContentsMargins(16, 0, 16, 0);
-    auto *logo = new QLabel; logo->setPixmap(QPixmap(":/resources/pro/logo.svg").scaled(24, 24)); logo->setStyleSheet("background:transparent");
-    auto *title = new QLabel("<b>CustCalc</b> Pro"); title->setObjectName("title");
+    auto *hdr = new QWidget; hdr->setObjectName("header"); titleBar_ = hdr; hdr->setFixedHeight(48);
+    auto *hl = new QHBoxLayout(hdr); hl->setContentsMargins(16, 0, 0, 0);
+    auto *logo = new QLabel; { QPixmap lp = QPixmap(":/resources/brand/app-tile-300.png").scaled(60, 60, Qt::KeepAspectRatio, Qt::SmoothTransformation); lp.setDevicePixelRatio(2); logo->setPixmap(lp); } logo->setStyleSheet("background:transparent");
+    auto *title = new QLabel("<b>CustCalc</b>"); title->setObjectName("title");
     themeBtn_ = btn("Light / Dark", "ghost"); auto *pdfBtn = btn("Export PDF", "ghost"); auto *searchBtn = btn("Search tools and calculators          Ctrl+K", "ghost"); searchBtn->setMinimumWidth(340); searchBtn->setStyleSheet("text-align:left;border-radius:14px;"); connect(searchBtn, &QPushButton::clicked, this, [this] { spotlight(); }); auto *menuBtn = btn("☰", "ghost"); hl->addWidget(menuBtn); hl->addWidget(logo); hl->addWidget(title);
     connect(menuBtn, &QPushButton::clicked, this, [this] { setNav(!navCollapsed_); }); hl->addStretch(); hl->addWidget(searchBtn); hl->addStretch(); hl->addWidget(pdfBtn); hl->addWidget(themeBtn_);
     connect(pdfBtn, &QPushButton::clicked, this, &ProWindow::exportPdf);
@@ -190,13 +197,19 @@ ProWindow::ProWindow() {
     auto *acc = new QComboBox; acc->addItems({"Blue", "Purple", "Green", "Pink", "Orange"}); acc->setToolTip("Accent colour"); hl->insertWidget(hl->count() - 2, acc);
     accentIdx_ = QSettings("CustCalc", "Pro").value("accent", 0).toInt(); acc->setCurrentIndex(accentIdx_);
     connect(acc, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) { accentIdx_ = i; QSettings("CustCalc", "Pro").setValue("accent", i); applyTheme(dark_); });
+    auto mkWin = [&](const QString &ic, const QString &tip, const char *obj) { auto *b = new QToolButton; b->setObjectName(obj); b->setToolTip(tip); b->setIcon(icon(ic)); b->setIconSize(QSize(14, 14)); b->setFixedSize(46, 48); b->setAutoRaise(true); iconBtns_.append({b, ic}); return b; };
+    auto *wMin = mkWin("win-min", "Minimise", "winMin"), *wMax = mkWin("win-max", "Maximise", "winMax"), *wClose = mkWin("win-close", "Close", "winClose"); winMax_ = wMax;
+    hl->addSpacing(8); hl->addWidget(wMin); hl->addWidget(wMax); hl->addWidget(wClose);
+    connect(wMin, &QToolButton::clicked, this, [this] { fadeTo(0, 140, [this] { wasMin_ = true; showMinimized(); }); });
+    connect(wMax, &QToolButton::clicked, this, [this] { toggleMax(); });
+    connect(wClose, &QToolButton::clicked, this, [this] { close(); });
     col->addWidget(hdr);
     auto *body = new QHBoxLayout; body->setSpacing(0); col->addLayout(body, 1);
     nav_ = new QListWidget; nav_->setObjectName("nav"); nav_->setFixedWidth(210); nav_->setIconSize(QSize(24, 24));
     pages_ = new QStackedWidget; body->addWidget(nav_); body->addWidget(pages_, 1);
     for (QWidget *pg : {buildHome(), buildDashboard(), buildCalculator(), buildGraph(), buildStats(), buildLab(), buildFinance(), buildProgrammer(), buildConverter(), buildAI(), buildWorkspace(), buildSheet(), buildHub(), buildSciLab(), buildDevTools(), buildCloud()}) pages_->addWidget(scrolled(pg));
     fade_ = new FadeOverlay(pages_);
-    statusBar()->showMessage("CustCalc Pro 2.0  ·  Open source (MIT)  ·  Works offline  ·  Your data stays on this device");
+    statusBar()->showMessage("CustCalc 2.0  ·  Open source (MIT)  ·  Works offline  ·  Your data stays on this device");
     setCentralWidget(root);
     connect(themeBtn_, &QPushButton::clicked, this, [this] {
         appearance_ = (appearance_ + 1) % 3; QSettings("CustCalc", "Pro").setValue("appearance", appearance_);
@@ -213,7 +226,8 @@ ProWindow::ProWindow() {
     QSettings s("CustCalc", "Pro"); appearance_ = s.value("appearance", 0).toInt();
     themeBtn_->setText(QStringList{"Appearance: System", "Appearance: Light", "Appearance: Dark"}[appearance_]);
     applyTheme(appearance_ == 2 || (appearance_ == 0 && qApp->palette().window().color().lightness() < 128));
-    restoreGeometry(QSettings("CustCalc", "Pro").value("geometry").toByteArray());
+    { QRect g = QSettings("CustCalc", "Pro").value("geo").toRect(); if (g.isValid() && g.width() >= 900 && g.height() >= 600 && QGuiApplication::primaryScreen()->availableGeometry().intersects(g)) setGeometry(g); }
+    qApp->installEventFilter(this);
     { int lt = QSettings("CustCalc", "Pro").value("lastTab", 0).toInt(); nav_->setCurrentRow(lt >= 0 && lt < nav_->count() - 1 ? lt : 0); } updateStatus();
     for (int i = 0; i < 9; ++i) { auto *sc = new QShortcut(QKeySequence(QString("Ctrl+%1").arg(i + 1)), this); connect(sc, &QShortcut::activated, this, [this, i] { nav_->setCurrentRow(i); }); }
     auto *ks = new QShortcut(QKeySequence("Ctrl+K"), this); connect(ks, &QShortcut::activated, this, [this] { spotlight(); });
@@ -233,7 +247,7 @@ void ProWindow::applyTheme(bool dark) {
     dark_ = dark; QSettings("CustCalc", "Pro").setValue("dark", dark);
     // Apple-inspired: neutral grays, hairline separators, system accent colours, generous radii, SF-style type
     struct Pal { const char *ac, *hv, *pr; };
-    static const Pal PAL[] = {{"#007aff", "#0a6ee0", "#0058c7"}, {"#af52de", "#9a3fcb", "#8133b0"}, {"#34c759", "#2ab04e", "#209a40"}, {"#ff2d55", "#e6204a", "#c8173c"}, {"#ff9500", "#e68600", "#c97400"}};
+    static const Pal PAL[] = {{"#2478f0", "#1b63f2", "#0b4fe2"}, {"#af52de", "#9a3fcb", "#8133b0"}, {"#34c759", "#2ab04e", "#209a40"}, {"#ff2d55", "#e6204a", "#c8173c"}, {"#ff9500", "#e68600", "#c97400"}};
     const Pal &pl = PAL[qBound(0, accentIdx_, 4)]; QColor acc(pl.ac);
     const QString bg = dark ? "#1c1c1e" : "#f5f5f7", side = dark ? "#242426" : "#ebebf0", card = dark ? "#2c2c2e" : "#ffffff", inp = dark ? "#3a3a3c" : "#efeff4",
                   bd = dark ? "#3d3d40" : "#d9d9de", tx = dark ? "#f5f5f7" : "#1d1d1f", t2 = dark ? "#98989f" : "#6e6e73", sel = dark ? "rgba(255,255,255,13%)" : "rgba(0,0,0,7%)";
@@ -275,6 +289,9 @@ QSlider::groove:horizontal{height:4px;background:@bd;border-radius:2px} QSlider:
 QCheckBox{spacing:8px} QCheckBox::indicator{width:18px;height:18px;border:1px solid @bd;border-radius:5px;background:@card} QCheckBox::indicator:checked{background:@ac;border-color:@ac}
 QTableWidget{background:@card;color:@tx;gridline-color:@bd;border:1px solid @bd;border-radius:10px;selection-background-color:@acs;selection-color:@tx}
 QHeaderView::section{background:@inp;color:@t2;border:none;border-right:1px solid @bd;border-bottom:1px solid @bd;padding:5px;font-weight:500} QTableCornerButton::section{background:@inp;border:none}
+QMainWindow{border:1px solid @bd}
+QToolButton#winMin,QToolButton#winMax,QToolButton#winClose{background:transparent;border:none;border-radius:0}
+QToolButton#winMin:hover,QToolButton#winMax:hover{background:@sel} QToolButton#winClose:hover{background:#e81123}
 QSplitter::handle{background:transparent} QStatusBar{background:@side;color:@t2;border-top:1px solid @bd;font-size:12px}
 QScrollBar:vertical{background:transparent;width:10px;margin:2px} QScrollBar::handle:vertical{background:rgba(128,128,134,55%);border-radius:4px;min-height:32px} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0}
 QScrollBar:horizontal{background:transparent;height:10px;margin:2px} QScrollBar::handle:horizontal{background:rgba(128,128,134,55%);border-radius:4px;min-width:32px} QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal{width:0}
@@ -306,7 +323,7 @@ QWidget *ProWindow::buildHome() {
     auto *w = new QWidget; auto *v = new QVBoxLayout(w); v->setContentsMargins(32, 28, 32, 20); v->setSpacing(6);
     auto *t = new QLabel(QTime::currentTime().hour() < 12 ? "Good morning" : QTime::currentTime().hour() < 18 ? "Good afternoon" : "Good evening"); t->setObjectName("h1");
     auto *s = new QLabel("Calculate, graph, analyse data and teach — one fast, offline, open-source workspace."); s->setObjectName("sub");
-    v->addWidget(t); v->addWidget(s); hero_ = new HeroBanner; hero_->setAccent(QColor("#007aff")); v->addWidget(hero_); v->addSpacing(14);
+    v->addWidget(t); v->addWidget(s); hero_ = new HeroBanner; hero_->setAccent(QColor("#2478f0")); v->addWidget(hero_); v->addSpacing(14);
     struct Tile { const char *ic, *title, *desc; int row; };
     const Tile tiles[] = {
         {"dash", "My Dashboard", "Pin several calculators, graphs and notes on one screen", 1},
@@ -327,9 +344,9 @@ QWidget *ProWindow::buildHome() {
     auto *g = new QGridLayout; g->setSpacing(10); QVector<QWidget *> tilesV;
     for (int i = 0; i < 15; ++i) {
         auto *b = new QPushButton; b->setProperty("kind", "tile"); b->setCursor(Qt::PointingHandCursor); b->setMinimumHeight(108);
-        auto *hl2 = new QHBoxLayout(b); hl2->setContentsMargins(0, 0, 0, 0); hl2->setSpacing(12);
+        auto *hl2 = new QHBoxLayout(b); hl2->setContentsMargins(20, 18, 20, 18); hl2->setSpacing(16);
         auto *ic = new QLabel; ic->setPixmap(appIcon(tiles[i].ic, iconColor(tiles[i].ic), 44).pixmap(44, 44)); ic->setFixedSize(44, 44);
-        auto *tv2 = new QVBoxLayout; auto *tl = new QLabel(tiles[i].title); tl->setStyleSheet("font-weight:600;font-size:15px"); auto *dl = new QLabel(tiles[i].desc); dl->setWordWrap(true); dl->setStyleSheet("color:#8e8e93;font-size:12px");
+        auto *tv2 = new QVBoxLayout; tv2->setSpacing(5); auto *tl = new QLabel(tiles[i].title); tl->setStyleSheet("font-weight:600;font-size:15px"); auto *dl = new QLabel(tiles[i].desc); dl->setWordWrap(true); dl->setStyleSheet("color:#8e8e93;font-size:12px");
         for (QWidget *l : {static_cast<QWidget *>(ic), static_cast<QWidget *>(tl), static_cast<QWidget *>(dl)}) l->setAttribute(Qt::WA_TransparentForMouseEvents);
         tv2->addWidget(tl); tv2->addWidget(dl); tv2->addStretch(); hl2->addWidget(ic, 0, Qt::AlignTop); hl2->addLayout(tv2, 1);
         tilesV.append(b); soft(b); int row = tiles[i].row; g->addWidget(b, i / 3, i % 3); connect(b, &QPushButton::clicked, this, [this, row] { nav_->setCurrentRow(row); });
@@ -971,13 +988,13 @@ void ProWindow::spotlight() {
         if (!q.isEmpty()) { QString ex = nlExpr(q); cc::Expr e(ex.toStdString()); std::string er; cc::Ctx c; c.deg = deg_; double v = e.ok() ? e.eval(c, &er) : NAN;
             if (e.ok() && er.empty() && std::isfinite(v) && ex.contains(QRegularExpression("[0-9]"))) add("=   " + QString::fromStdString(cc::fmt(v)) + "        " + q, "math:" + ex); }
         for (int i = 0; i < nav_->count(); ++i) { QString n = nav_->item(i)->data(Qt::UserRole).toString(); if (ql.isEmpty() || n.toLower().contains(ql)) add("Open   " + n, "tab:" + QString::number(i)); }
-        if (QString("welcome tour guide help").contains(ql) || ql.isEmpty()) add("Show the welcome tour", "tour:0"); if (QString("keyboard shortcuts keys help").contains(ql) || ql.isEmpty()) add("Keyboard shortcuts", "tour:3"); if (QString("about version").contains(ql) || ql.isEmpty()) add(QString("About CustCalc Pro  v") + QString(APP_VERSION), "about:0");
+        if (QString("welcome tour guide help").contains(ql) || ql.isEmpty()) add("Show the welcome tour", "tour:0"); if (QString("keyboard shortcuts keys help").contains(ql) || ql.isEmpty()) add("Keyboard shortcuts", "tour:3"); if (QString("about version").contains(ql) || ql.isEmpty()) add(QString("About CustCalc  v") + QString(APP_VERSION), "about:0");
         if (!ql.isEmpty()) { int shown = 0; const auto &cat = catalog(); for (int i = 0; i < cat.size() && shown < 8; ++i)
             if (cat[i].name.toLower().contains(ql) || cat[i].cat.toLower().contains(ql)) { add("Calculator   " + cat[i].name + "     " + cat[i].cat, "calc:" + QString::number(i)); ++shown; } }
         if (list->count()) list->setCurrentRow(0); };
     auto go = [=] { auto *it = list->currentItem(); if (!it) return; QString d = it->data(Qt::UserRole).toString(); dlg->accept();
         if (d.startsWith("tab:")) nav_->setCurrentRow(d.mid(4).toInt()); else if (d.startsWith("calc:")) openCalculator(d.mid(5).toInt());
-        else if (d.startsWith("tour:")) showTour(d.mid(5).toInt()); else if (d == "about:0") QMessageBox::about(this, "About CustCalc Pro", QString("<b>CustCalc Pro %1</b><br>Open-source, offline calculator and workspace.<br>Built with Qt %2<br>MIT licence").arg(QString(APP_VERSION), QString::fromLatin1(qVersion()))); else if (d.startsWith("math:")) { nav_->setCurrentRow(2); disp_->setText(d.mid(5)); evalNow(true); } };
+        else if (d.startsWith("tour:")) showTour(d.mid(5).toInt()); else if (d == "about:0") { QMessageBox box(this); box.setWindowTitle("About CustCalc"); box.setIconPixmap(QPixmap(":/resources/brand/app-tile-300.png").scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation)); box.setText(QString("<b>CustCalc %1</b><br>Open-source, offline calculator and workspace.<br>Built with Qt %2<br>MIT licence").arg(QString(APP_VERSION), QString::fromLatin1(qVersion()))); box.exec(); } else if (d.startsWith("math:")) { nav_->setCurrentRow(2); disp_->setText(d.mid(5)); evalNow(true); } };
     connect(in, &QLineEdit::textChanged, dlg, fill); connect(in, &QLineEdit::returnPressed, dlg, go); connect(list, &QListWidget::itemClicked, dlg, [=](QListWidgetItem *) { go(); });
     fill(); dlg->move(mapToGlobal(QPoint(width() / 2 - 320, 80))); dlg->show(); in->setFocus();
 }
@@ -1071,7 +1088,7 @@ QByteArray ProWindow::backupJson() {
 }
 QString ProWindow::restoreBackup(const QByteArray &data) {
     QJsonObject root = QJsonDocument::fromJson(data).object(); if (root["format"].toString() != "custcalc-backup") return "That file is not a CustCalc backup";
-    if (root["version"].toInt() > 1) return "This backup was made by a newer version of CustCalc Pro";
+    if (root["version"].toInt() > 1) return "This backup was made by a newer version of CustCalc";
     QSettings s("CustCalc", "Pro"); QJsonObject st = root["settings"].toObject();
     auto toStd = [](const QStringList &l) { std::vector<std::string> v; for (const QString &x : l) v.push_back(x.toStdString()); return v; };
     auto fromJson = [](const QJsonArray &a) { QStringList l; for (const auto &x : a) l << x.toString(); return l; };
@@ -1095,7 +1112,56 @@ QString ProWindow::syncFolder() {
     s.setValue("lastSync", double(QDateTime::currentSecsSinceEpoch())); return msg + "Synced at " + QDateTime::currentDateTime().toString("HH:mm:ss");
 }
 void ProWindow::closeEvent(QCloseEvent *e) {
-    QSettings s("CustCalc", "Pro"); s.setValue("geometry", saveGeometry()); s.setValue("lastTab", nav_->currentRow()); saveProject(); if (s.value("cloudAuto", false).toBool()) syncFolder(); QMainWindow::closeEvent(e);
+    if (!closing_) {                                                                    // save, fade out, then really close
+        closing_ = true; e->ignore(); QSettings s("CustCalc", "Pro"); s.setValue("geo", isMax_ ? normalGeo_ : geometry()); s.setValue("lastTab", nav_->currentRow()); saveProject(); if (s.value("cloudAuto", false).toBool()) syncFolder();
+        fadeTo(0, 200, [this] { close(); }); return; }
+    QMainWindow::closeEvent(e);
+}
+void ProWindow::fadeTo(double to, int ms, std::function<void()> done) {
+    auto *an = new QPropertyAnimation(this, "windowOpacity", this); an->setDuration(ms); an->setStartValue(windowOpacity()); an->setEndValue(to); an->setEasingCurve(QEasingCurve::OutCubic);
+    if (done) connect(an, &QPropertyAnimation::finished, this, [done] { done(); }); an->start(QAbstractAnimation::DeleteWhenStopped);
+}
+void ProWindow::showEvent(QShowEvent *e) {
+    QMainWindow::showEvent(e); if (shown_) return; shown_ = true; fadeTo(1, 380);
+    QTimer::singleShot(1500, this, [this] { if (windowOpacity() < 1) setWindowOpacity(1); });       // safety net: never leave the window invisible
+}
+void ProWindow::changeEvent(QEvent *e) {
+    QMainWindow::changeEvent(e); if (e->type() == QEvent::WindowStateChange && wasMin_ && !(windowState() & Qt::WindowMinimized)) { wasMin_ = false; fadeTo(1, 240); }
+}
+void ProWindow::toggleMax() {
+    QRect avail = screen() ? screen()->availableGeometry() : QRect(0, 0, 1280, 800); QRect target;
+    if (!isMax_) { normalGeo_ = geometry(); target = avail; } else target = normalGeo_.isValid() ? normalGeo_ : QRect(avail.center() - QPoint(640, 410), QSize(1280, 820));
+    isMax_ = !isMax_; const QString ic = isMax_ ? "win-restore" : "win-max"; for (auto &pr : iconBtns_) if (pr.first == winMax_) pr.second = ic; winMax_->setIcon(icon(ic)); winMax_->setToolTip(isMax_ ? "Restore" : "Maximise");
+    auto *an = new QPropertyAnimation(this, "geometry", this); an->setDuration(240); an->setEasingCurve(QEasingCurve::OutCubic); an->setStartValue(geometry()); an->setEndValue(target); an->start(QAbstractAnimation::DeleteWhenStopped);
+}
+bool ProWindow::eventFilter(QObject *o, QEvent *e) {                                        // drag the title bar, resize from the edges, double-click to maximise
+    const auto t = e->type();
+    if (t == QEvent::Leave && o == this && edgeCursor_) { QGuiApplication::restoreOverrideCursor(); edgeCursor_ = false; }
+    if ((t == QEvent::MouseButtonPress || t == QEvent::MouseButtonDblClick || t == QEvent::MouseMove) && o->isWidgetType()) {
+        auto *w = static_cast<QWidget *>(o); if (w->window() != this) return QMainWindow::eventFilter(o, e);
+        auto *me = static_cast<QMouseEvent *>(e);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        const QPoint gp = me->globalPosition().toPoint();
+#else
+        const QPoint gp = me->globalPos();
+#endif
+        const QPoint p = mapFromGlobal(gp); const int m = 5; Qt::Edges ed;
+        if (!isMax_) { if (p.x() < m) ed |= Qt::LeftEdge; if (p.x() > width() - m) ed |= Qt::RightEdge; if (p.y() < m) ed |= Qt::TopEdge; if (p.y() > height() - m) ed |= Qt::BottomEdge; }
+        auto has = [&](Qt::Edges q) { return (ed & q) != Qt::Edges(); }; const bool onEdge = ed != Qt::Edges();
+        const bool onTitle = titleBar_ && (o == titleBar_ || (qobject_cast<QLabel *>(o) && titleBar_->isAncestorOf(w)));
+        if (t == QEvent::MouseMove) {
+            Qt::CursorShape cs = Qt::ArrowCursor;
+            if ((has(Qt::LeftEdge) && has(Qt::TopEdge)) || (has(Qt::RightEdge) && has(Qt::BottomEdge))) cs = Qt::SizeFDiagCursor; else if ((has(Qt::RightEdge) && has(Qt::TopEdge)) || (has(Qt::LeftEdge) && has(Qt::BottomEdge))) cs = Qt::SizeBDiagCursor;
+            else if (has(Qt::LeftEdge) || has(Qt::RightEdge)) cs = Qt::SizeHorCursor; else if (has(Qt::TopEdge) || has(Qt::BottomEdge)) cs = Qt::SizeVerCursor;
+            if (onEdge) { if (!edgeCursor_) { QGuiApplication::setOverrideCursor(cs); edgeCursor_ = true; } else QGuiApplication::changeOverrideCursor(cs); } else if (edgeCursor_) { QGuiApplication::restoreOverrideCursor(); edgeCursor_ = false; }
+            return false; }
+        if (me->button() == Qt::LeftButton) {
+            if (t == QEvent::MouseButtonPress) {
+                if (onEdge && windowHandle()) { windowHandle()->startSystemResize(ed); return true; }
+                if (onTitle && !isMax_ && windowHandle()) { windowHandle()->startSystemMove(); return true; } }
+            else if (onTitle) { toggleMax(); return true; } }
+    }
+    return QMainWindow::eventFilter(o, e);
 }
 QWidget *ProWindow::buildCloud() {
     auto *w = new QWidget; auto *v = new QVBoxLayout(w); v->setContentsMargins(16, 16, 16, 16); v->setSpacing(12);
@@ -1112,7 +1178,7 @@ QWidget *ProWindow::buildCloud() {
         connect(im, &QPushButton::clicked, this, [=] { QString f = QFileDialog::getOpenFileName(this, "Restore backup", QString(), "Backup (*.json)"); if (f.isEmpty()) return; QFile file(f); if (!file.open(QIODevice::ReadOnly)) { status->setText("Could not read that file"); return; } status->setText(restoreBackup(file.readAll())); }); }
     {   auto *col = mkCard("Sync folder", "cloud"); QSettings s("CustCalc", "Pro"); auto *path = new QLineEdit(s.value("cloudFolder").toString()); path->setPlaceholderText("A folder your cloud app already syncs"); path->setReadOnly(true);
         auto *pick = btn("Choose folder…", "alt"), *now = btn("Sync now"); auto *autoCb = new QCheckBox("Sync every 5 minutes and when closing"); autoCb->setChecked(s.value("cloudAuto", false).toBool());
-        col->addWidget(note("Works with Dropbox, OneDrive, iCloud Drive, Google Drive and similar: pick a folder they sync, and CustCalc Pro keeps a backup there (5 newest copies) and merges newer data from your other computers.")); col->addWidget(path); col->addWidget(pick); col->addWidget(now); col->addWidget(autoCb); col->addStretch();
+        col->addWidget(note("Works with Dropbox, OneDrive, iCloud Drive, Google Drive and similar: pick a folder they sync, and CustCalc keeps a backup there (5 newest copies) and merges newer data from your other computers.")); col->addWidget(path); col->addWidget(pick); col->addWidget(now); col->addWidget(autoCb); col->addStretch();
         syncTimer_ = new QTimer(this); syncTimer_->setInterval(5 * 60 * 1000); connect(syncTimer_, &QTimer::timeout, this, [=] { status->setText(syncFolder()); }); if (autoCb->isChecked()) syncTimer_->start();
         connect(pick, &QPushButton::clicked, this, [=] { QString d = QFileDialog::getExistingDirectory(this, "Choose the sync folder", path->text()); if (d.isEmpty()) return; path->setText(d); QSettings("CustCalc", "Pro").setValue("cloudFolder", d); });
         connect(now, &QPushButton::clicked, this, [=] { status->setText(syncFolder()); });
@@ -1136,7 +1202,7 @@ QWidget *ProWindow::buildCloud() {
 /* ---------------- Welcome tour and keyboard shortcuts ---------------- */
 void ProWindow::showTour(int start) {
     static const QStringList pages = {
-        "<h2>Welcome to CustCalc Pro</h2><p>One offline workspace for calculating, graphing, statistics, science, finance and data.</p><p>Everything runs on your computer. Nothing is uploaded unless you use <b>Cloud &amp; Backup</b>.</p>",
+        "<h2>Welcome to CustCalc</h2><p>One offline workspace for calculating, graphing, statistics, science, finance and data.</p><p>Everything runs on your computer. Nothing is uploaded unless you use <b>Cloud &amp; Backup</b>.</p>",
         "<h2>Find anything fast</h2><p>Press <b>Ctrl+K</b> to search every tool and 200+ calculators. You can also type maths in plain words, such as <i>15% of 240</i>, and press Enter.</p>",
         "<h2>Make it yours</h2><ul><li>Choose an accent colour and a Light, Dark or System look in the top bar</li><li>Pin calculators, graphs and notes on <b>My Dashboard</b></li><li>Star your favourite calculators in the <b>Calculator Hub</b></li><li>Back up or sync from <b>Cloud &amp; Backup</b></li></ul>",
         "<h2>Keyboard shortcuts</h2><table cellpadding=5><tr><td><b>Ctrl+K</b></td><td>Search and command palette</td></tr><tr><td><b>Ctrl+1 to 9</b></td><td>Jump to a tab</td></tr><tr><td><b>Enter</b></td><td>Calculate, or plot a graph</td></tr><tr><td><b>F1</b></td><td>Open this guide</td></tr></table>"};
@@ -1153,7 +1219,7 @@ void ProWindow::exportPdf() {
     QString f = QFileDialog::getSaveFileName(this, "Export PDF report", "CustCalc-report.pdf", "PDF (*.pdf)"); if (f.isEmpty()) return;
     auto img = [](const QPixmap &pm) { QByteArray b; QBuffer buf(&b); buf.open(QIODevice::WriteOnly); pm.save(&buf, "PNG"); return QString("<p><img width='620' src='data:image/png;base64,%1'/></p>").arg(QString::fromLatin1(b.toBase64())); };
     auto esc = [](const QString &t) { return t.toHtmlEscaped().replace("\n", "<br>"); };
-    QString h = "<h1 style='color:#0f62fe'>CustCalc Pro report</h1><p>" + QDateTime::currentDateTime().toString() + "</p>";
+    QString h = "<h1 style='color:#0f62fe'>CustCalc report</h1><p>" + QDateTime::currentDateTime().toString() + "</p>";
     if (!steps_->toPlainText().isEmpty()) h += "<h2>Latest calculation</h2><p><b>" + esc(disp_->text()) + "</b></p><p>" + esc(steps_->toPlainText()) + "</p>";
     if (hist_->count()) { h += "<h2>History</h2><ul>"; for (int i = 0; i < qMin(50, hist_->count()); ++i) h += "<li>" + esc(hist_->item(i)->text()) + "</li>"; h += "</ul>"; }
     if (statsOut_ && !statsOut_->text().isEmpty()) h += "<h2>Statistics</h2><p>" + esc(statsOut_->text()) + "</p>" + img(chart_->grab());

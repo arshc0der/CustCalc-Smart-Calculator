@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.1.1
+- Fixed: build error "redeclaration of hdr_" in 4.1.0 (the title bar and the Data Sheet's header checkbox used the same member name). `tests/check_project.py` now also fails on duplicate member names in `pro/prowindow.h`.
+- Build output is quieter (style-only compiler warnings are switched off for GCC/MinGW).
+
+## 4.1.0
+- Renamed to CustCalc (was CustCalc Pro) everywhere in the app.
+- New logo: application icon (taskbar, executable, window), title bar and About box. The default blue now matches the logo.
+- Own title bar instead of the system frame: drag to move, double-click to maximise, minimise / maximise / close buttons, resize from any edge or corner.
+- Window animations: fade in on start, fade out on close, fade on minimise and restore, smooth maximise and restore.
+- Home: more padding inside every card so icons and text no longer touch the card edge.
+
 ## 4.0.1
 - Fixed: the project did not build on Windows. A text file named `VERSION` in the project folder shadowed the C++ standard header `<version>` (file names are not case-sensitive there). The file is gone; the version now lives only in `CustCalc.pro`. `tests/check_project.py` now fails if any file is named like a standard header, and also checks includes (exact letter case), `resources.qrc` and `CustCalc.pro`.
 

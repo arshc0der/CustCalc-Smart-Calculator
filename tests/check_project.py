@@ -22,6 +22,10 @@ for d, _, files in os.walk(ROOT):
                 cands = [os.path.join(x, inc) for x in [d] + incdirs]
                 ok = any(os.path.exists(c) and os.path.basename(c) in os.listdir(os.path.dirname(c)) for c in cands)   # exact-case match
                 if not ok: problems.append(f"{os.path.relpath(os.path.join(d, f), ROOT)} includes \"{inc}\" which was not found (check the letter case)")
+hdr_text = open(os.path.join(ROOT, "pro", "prowindow.h"), encoding="utf-8").read()
+names = re.findall(r'[\*&\s]([A-Za-z]\w*_)\s*(?:=[^;,]*)?(?=[;,])', hdr_text)          # member declarations such as  QWidget *x_ = nullptr;  bool a_ = false, b_ = true;
+for n in sorted({x for x in names if names.count(x) > 1}):
+    problems.append(f"pro/prowindow.h declares the member '{n}' more than once")
 q = open(os.path.join(ROOT, "resources.qrc"), encoding="utf-8").read()
 for f in re.findall(r"<file[^>]*>([^<]+)</file>", q):
     if not os.path.exists(os.path.join(ROOT, f)): problems.append(f"resources.qrc lists missing file {f}")
