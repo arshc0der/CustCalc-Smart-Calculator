@@ -1,12 +1,10 @@
-CustCalc - Microsoft Store listing text (suggested)
-Short: 200+ calculators, graphs, statistics and finance tools in one fast, offline, open-source app.
-Screenshot captions:
-01 200+ calculators. One app.
-02 Calculate anything.
-03 See math in 3D.
-04 Plot with precision.
-05 Plan your money.
-06 Understand your data.
-07 Build your own dashboard.
-08 Go deeper with Math Lab.
-Note: app screenshots still show "CustCalc Pro" in the title bar; retake them after renaming the app.
+1. The CustCalc home screen with quick access to every tool.
+2. My Dashboard: pin calculators, graphs and notes together on one screen.
+3. Plot up to four equations in 2D with automatic roots and a parameter slider.
+4. Explore colourful 3D surfaces and rotate or zoom in real time.
+5. A 3D wireframe view of a mathematical function.
+6. Statistics tools: data summary, histogram and normal distribution.
+7. Math Lab: vectors, matrices, calculus and LU decomposition.
+8. Finance calculators: loan EMI, amortization schedule and payment breakdown.
+9. The built-in whiteboard for teaching and explaining ideas.
+10. Calculator Hub with 60+ calculators and what-if charts.
