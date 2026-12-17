@@ -12,7 +12,7 @@
 #include <QCloseEvent>
 #include <QGraphicsOpacityEffect>
 #ifndef APP_VERSION
-#define APP_VERSION "4.1.1"
+#define APP_VERSION "4.1.2"
 #endif
 #include <complex>
 #include <QShortcut>
@@ -130,9 +130,12 @@ static QWidget *scrolled(QWidget *w) {                       // every page scrol
     return sa; }
 static void responsiveDir(QWidget *page, QBoxLayout *lay, int thr) { onWidth(page, [lay, thr](int w) { lay->setDirection(w < thr ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight); }); }
 static void reflow(QGridLayout *g, const QVector<QWidget *> &ws, int cols) {
-    while (g->count()) delete g->takeAt(0);                  // removes layout items only; the widgets are kept
+    quintptr sig = quintptr(cols) * 1000003u + quintptr(ws.size()); for (QWidget *w : ws) sig = sig * 131u + reinterpret_cast<quintptr>(w);
+    if (g->count() == ws.size() && g->property("rf_sig").toULongLong() == qulonglong(sig)) return;       // nothing changed: skip the expensive re-layout
+    while (g->count()) delete g->takeAt(0);                                                              // removes layout items only; the widgets are kept
     for (int i = 0; i < ws.size(); ++i) g->addWidget(ws[i], i / cols, i % cols);
-    for (int c = 0; c < 8; ++c) g->setColumnStretch(c, c < cols ? 1 : 0); }
+    for (int c = 0; c < 8; ++c) g->setColumnStretch(c, c < cols ? 1 : 0);
+    g->setProperty("rf_sig", qulonglong(sig)); }
 struct ToolRow { QVector<QWidget *> btns; void addWidget(QWidget *w) { btns.append(w); } void addStretch() {} };      // lets a row of buttons wrap onto several lines
 static QIcon catIcon(const QString &cat) {
     static const QHash<QString, QString> M = {{"Math", "math"}, {"Geometry", "geometry"}, {"Finance", "fin"}, {"Health", "health"}, {"Physics", "physics"}, {"Electrical", "electrical"},
@@ -349,7 +352,7 @@ QWidget *ProWindow::buildHome() {
         auto *tv2 = new QVBoxLayout; tv2->setSpacing(5); auto *tl = new QLabel(tiles[i].title); tl->setStyleSheet("font-weight:600;font-size:15px"); auto *dl = new QLabel(tiles[i].desc); dl->setWordWrap(true); dl->setStyleSheet("color:#8e8e93;font-size:12px");
         for (QWidget *l : {static_cast<QWidget *>(ic), static_cast<QWidget *>(tl), static_cast<QWidget *>(dl)}) l->setAttribute(Qt::WA_TransparentForMouseEvents);
         tv2->addWidget(tl); tv2->addWidget(dl); tv2->addStretch(); hl2->addWidget(ic, 0, Qt::AlignTop); hl2->addLayout(tv2, 1);
-        tilesV.append(b); soft(b); int row = tiles[i].row; g->addWidget(b, i / 3, i % 3); connect(b, &QPushButton::clicked, this, [this, row] { nav_->setCurrentRow(row); });
+        tilesV.append(b); int row = tiles[i].row; g->addWidget(b, i / 3, i % 3); connect(b, &QPushButton::clicked, this, [this, row] { nav_->setCurrentRow(row); });
     }
     onWidth(w, [g, tilesV](int ww) { reflow(g, tilesV, qBound(1, ww / 330, 4)); });
     v->addLayout(g); v->addSpacing(14);
@@ -631,7 +634,7 @@ void ProWindow::relayoutDash() {
     for (int c = 0; c < 8; ++c) dashGrid_->setColumnStretch(c, c < dashCols_ ? 1 : 0);
 }
 void ProWindow::addDashWidget(const QString &kind) {
-    auto *card = new QFrame; card->setObjectName("card"); soft(card, 22, 5); auto *cv = new QVBoxLayout(card); cv->setContentsMargins(12, 8, 12, 12);
+    auto *card = new QFrame; card->setObjectName("card"); auto *cv = new QVBoxLayout(card); cv->setContentsMargins(12, 8, 12, 12);
     auto *bar = new QHBoxLayout; auto *t = new QLabel(kind); t->setProperty("kind", "h2"); auto *x = new QToolButton; x->setText("✕"); x->setToolTip("Remove from dashboard");
     static const QHash<QString, QString> KI = {{"Calculator", "calc"}, {"Graph", "graph"}, {"Loan EMI", "loan"}, {"Percentage", "tax"}, {"Statistics", "stats"}, {"Notes", "pen"}, {"Hub calculator", "hub"}, {"Stopwatch", "timer"}, {"Checklist", "check"}, {"Clock", "clock"}};
     auto *ic0 = new QLabel; ic0->setPixmap(appIcon(KI.value(kind, "calc"), iconColor(KI.value(kind, "calc")), 22).pixmap(22, 22)); bar->addWidget(ic0); bar->addWidget(t, 1); bar->addWidget(x); cv->addLayout(bar);
@@ -1132,7 +1135,13 @@ void ProWindow::toggleMax() {
     QRect avail = screen() ? screen()->availableGeometry() : QRect(0, 0, 1280, 800); QRect target;
     if (!isMax_) { normalGeo_ = geometry(); target = avail; } else target = normalGeo_.isValid() ? normalGeo_ : QRect(avail.center() - QPoint(640, 410), QSize(1280, 820));
     isMax_ = !isMax_; const QString ic = isMax_ ? "win-restore" : "win-max"; for (auto &pr : iconBtns_) if (pr.first == winMax_) pr.second = ic; winMax_->setIcon(icon(ic)); winMax_->setToolTip(isMax_ ? "Restore" : "Maximise");
-    auto *an = new QPropertyAnimation(this, "geometry", this); an->setDuration(240); an->setEasingCurve(QEasingCurve::OutCubic); an->setStartValue(geometry()); an->setEndValue(target); an->start(QAbstractAnimation::DeleteWhenStopped);
+    const QPixmap snap = grab();                                   // picture of the window at its old size
+    setGeometry(target);                                           // a single relayout instead of one per animation frame
+    QPixmap scaled = snap.scaled(size() * snap.devicePixelRatio(), Qt::IgnoreAspectRatio, Qt::FastTransformation); scaled.setDevicePixelRatio(snap.devicePixelRatio());
+    auto *ov = new QLabel(this); ov->setAttribute(Qt::WA_TransparentForMouseEvents); ov->setPixmap(scaled); ov->setGeometry(rect()); ov->raise(); ov->show();
+    auto *ef = new QGraphicsOpacityEffect(ov); ov->setGraphicsEffect(ef);
+    auto *an = new QPropertyAnimation(ef, "opacity", ov); an->setDuration(230); an->setStartValue(1.0); an->setEndValue(0.0); an->setEasingCurve(QEasingCurve::OutCubic);
+    connect(an, &QPropertyAnimation::finished, ov, &QLabel::deleteLater); an->start(QAbstractAnimation::DeleteWhenStopped);
 }
 bool ProWindow::eventFilter(QObject *o, QEvent *e) {                                        // drag the title bar, resize from the edges, double-click to maximise
     const auto t = e->type();

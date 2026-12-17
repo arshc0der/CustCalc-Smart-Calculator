@@ -6,7 +6,7 @@ CONFIG += c++17
 greaterThan(QT_MAJOR_VERSION, 5): QT += openglwidgets
 win32: LIBS += -lopengl32
 INCLUDEPATH += pro
-VERSION = 4.1.1
+VERSION = 4.1.2
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 msvc: QMAKE_CXXFLAGS += /utf-8
 gcc: QMAKE_CXXFLAGS += -Wno-misleading-indentation -Wno-unused-parameter

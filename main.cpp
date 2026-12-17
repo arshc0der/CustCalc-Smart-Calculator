@@ -5,7 +5,7 @@
 #include <QDir>
 #include <QIcon>
 #ifndef APP_VERSION
-#define APP_VERSION "4.1.1"
+#define APP_VERSION "4.1.2"
 #endif
 
 int main(int argc, char *argv[])

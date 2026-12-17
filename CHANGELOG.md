@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.1.2
+- Smoother maximise / restore: the window is resized once and a snapshot of the old view crossfades away, instead of re-laying-out every page on every animation frame.
+- Faster live resizing: grid layouts skip their re-layout when nothing changed, and the shadow effects on Home tiles and dashboard cards (which were re-rendered on every resize) were removed.
+
 ## 4.1.1
 - Fixed: build error "redeclaration of hdr_" in 4.1.0 (the title bar and the Data Sheet's header checkbox used the same member name). `tests/check_project.py` now also fails on duplicate member names in `pro/prowindow.h`.
 - Build output is quieter (style-only compiler warnings are switched off for GCC/MinGW).
