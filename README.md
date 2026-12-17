@@ -1,81 +1,353 @@
-# CustCalc 4.1.2 (Qt C++)
+<div align="center">
 
-Open-source universal calculator built on the original CustCalc (Qt/C++, MIT). The original window, history and unit converter are kept
-and open from the **Classic + Units** entry in the new shell.
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-art/app-tile-300.png" alt="CustCalc logo" width="140" />
 
-## Build
-Needs Qt 5.15+ or Qt 6 with the **Svg** module, and a C++17 compiler.
-```
-qmake CustCalc.pro && make          # or open CustCalc.pro in Qt Creator and press Run
-```
-Windows (MSVC) builds use `/utf-8` (already set in the .pro).
+# CustCalc
 
-## What is new
-| Feature | Where |
+**Calculate. Graph. Analyse.**
+
+A free, open-source, offline desktop toolkit with 200+ calculators, 2D and 3D graphing, statistics, a math lab, finance tools and a whiteboard. Built with Qt and C++.
+
+[![Release](https://img.shields.io/github/v/release/arshc0der/CustCalc-Smart-Calculator?style=for-the-badge&color=2563eb&label=release)](https://github.com/arshc0der/CustCalc-Smart-Calculator/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/arshc0der/CustCalc-Smart-Calculator/total?style=for-the-badge&color=0ea5e9)](https://github.com/arshc0der/CustCalc-Smart-Calculator/releases)
+[![License: MIT](https://img.shields.io/github/license/arshc0der/CustCalc-Smart-Calculator?style=for-the-badge&color=16a34a)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4?style=for-the-badge)](#system-requirements)
+[![Built with Qt](https://img.shields.io/badge/built%20with-Qt%20%2B%20C%2B%2B17-41cd52?style=for-the-badge)](#build-from-source)
+
+[![Stars](https://img.shields.io/github/stars/arshc0der/CustCalc-Smart-Calculator?style=flat-square)](https://github.com/arshc0der/CustCalc-Smart-Calculator/stargazers)
+[![Forks](https://img.shields.io/github/forks/arshc0der/CustCalc-Smart-Calculator?style=flat-square)](https://github.com/arshc0der/CustCalc-Smart-Calculator/network/members)
+[![Issues](https://img.shields.io/github/issues/arshc0der/CustCalc-Smart-Calculator?style=flat-square)](https://github.com/arshc0der/CustCalc-Smart-Calculator/issues)
+[![Last commit](https://img.shields.io/github/last-commit/arshc0der/CustCalc-Smart-Calculator?style=flat-square)](https://github.com/arshc0der/CustCalc-Smart-Calculator/commits/main)
+[![Tests](https://img.shields.io/badge/automated%20checks-807-success?style=flat-square)](#testing)
+
+[**Download**](https://github.com/arshc0der/CustCalc-Smart-Calculator/releases/latest) &nbsp;|&nbsp; [Features](#features) &nbsp;|&nbsp; [Screenshots](#screenshots) &nbsp;|&nbsp; [Build](#build-from-source) &nbsp;|&nbsp; [Contributing](#contributing)
+
+<br />
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/CustCalc-trailer-thumbnail-1920x1080.png" alt="CustCalc - Calculate. Graph. Analyse." width="92%" />
+
+</div>
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [Download](#download)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [System requirements](#system-requirements)
+- [Build from source](#build-from-source)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Troubleshooting](#troubleshooting)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Privacy](#privacy)
+- [License](#license)
+- [Star history](#star-history)
+
+---
+
+## Overview
+
+CustCalc replaces a pile of separate tools with one fast, native desktop application. Type a plain-English question into the search bar, open any of more than 200 calculators, plot an equation in 2D or 3D, run a statistical test, or sketch an explanation on the whiteboard, all without an account, a subscription or an internet connection.
+
+| | |
 |---|---|
-| **Apple-inspired UI** (neutral grays, hairline separators, iOS-style coloured icon tiles, system accent colours Blue/Purple/Green/Pink/Orange, large titles, time-of-day greeting) and **Spotlight-style search (Ctrl+K)** that opens any tool or calculator and solves maths typed in plain words | `pro/prowindow.cpp` |
-| ~~Soft UI~~ (replaced) (rounded surfaces, pastel-tinted backgrounds, soft shadows on cards), 5 switchable accent colours (Ocean, Violet, Mint, Coral, Amber), light + dark theme, resizable window | `pro/prowindow.cpp` |
-| Expression engine with **step-by-step trace** (Qt-free, unit-tested) | `pro/expr.cpp` |
-| Basic / Scientific / Engineering (physics constants) / Statistical modes | Calculator page |
-| 2D plotter (pan, zoom, animated parameter `a`) and 3D surface viewer (rotate, zoom, auto-rotate) | `pro/prowidgets.cpp` |
-| Finance: EMI/loan, compound interest + SIP, tax/GST | Finance page |
-| Programmer: bin/oct/dec/hex, bitwise, memory sizes | Programmer page |
-| Graph: up to 4 colored 2D equations plus a 3D surface; type the equation and press **Enter** to plot | Graph page |
-| **Whiteboard for teachers/creators:** pen, highlighter, eraser, line, arrow, rectangle, ellipse, text, 8 colors, size, White/Grid/Blackboard/Dark backgrounds, undo/redo, insert current graph, export PNG, saved projects with notes | Whiteboard page |
-| **Math Lab:** vector dot/cross/angle, matrix determinant/inverse/transpose, numerical derivative and integral | Math Lab page |
-| **Home dashboard** with feature tiles and recent calculations; 10-tab IBM-style navigation; status bar | Home |
-| **Data Sheet (research):** 200×26 Excel-style grid, formula bar, formulas (=SUM(A2:A9), cell refs, ranges, mean/stdev/…), import/export CSV (comma, semicolon or tab), sort, clean, remove duplicates, sample data; side inspector with 7 chart types (line, area, bar, scatter, histogram, pie, box plot), multi-series, per-column statistics, PNG export, included in PDF report | Data Sheet page |
-| Collapsible sidebar (☰) | Header |
-| **OpenGL 3D surface** (lit mesh, 64x64, GLSL 120, rotate/zoom/animate) plus the software wireframe as fallback | Graph page |
-| **Calculator Hub:** 64 calculators in 10 categories (Math, Geometry, Finance, Health, Physics, Electrical, Mechanical, Chemistry, Statistics, Programmer) with search; add your own by adding one line to `pro/catalog.h` | Calculator Hub page |
-| Ctrl+1 … Ctrl+9 jump between tabs | Everywhere |
-| **Animations:** soft cross-fade between tabs, graphs draw themselves in, 3D surface grows up, charts rise, results count up, dashboard widgets pop in and collapse out | Everywhere |
-| **What-if sensitivity chart on every calculator** (sweeps any input -50%..+50% and plots any output, auto-generated from the formulas) | Calculator Hub |
-| Dashboard: 10 widget types (adds Hub calculator, Stopwatch, Checklist, Clock), Add several, Undo remove, Reset | Dashboard |
-| **My Dashboard:** add/remove several widgets (calculator, graph, loan EMI, percentage, statistics, notes) on one screen; layout is remembered | Dashboard page |
-| **PDF report export** (history, steps, statistics + chart, graph, notes, whiteboard) | Header button |
-| **AI Assistant:** offline plain-English solver (percent, roots, mean, factorial…) and optional online AI tutor with your own API key (QtNetwork) | AI page |
-| **Statistics:** n, sum, mean, median, mode, quartiles, IQR, variance, std dev/error, skewness, histogram, regression + r/R² scatter chart, normal distribution (z, pdf, cdf) | Statistics page |
-| **Unit converter** (8 categories incl. temperature) | Unit Converter page |
-| 24 SVG icons that recolor with the theme | `resources/pro/` |
-| Equation from an image | OCR button; needs the `tesseract` program installed |
-| PNG icons replaced by SVG | `resources/` |
+| **Offline first** | Everything runs on your computer. No sign-in, no tracking, no data leaves the device. |
+| **Open source** | MIT licensed. Read it, fork it, extend it. |
+| **Native and fast** | Written in C++ with Qt. Light and dark themes, smooth animations, responsive layout. |
+| **Tested** | The numerical engine is covered by 807 automated checks against independently computed references. |
 
-## v3.0 changes (from the product review)
-Theme/UX fixes: System/Light/Dark appearance (follows the OS), tile descriptions wrap instead of clipping, status bar shows angle mode / Ans / memory, classic window opens offset from the main window, friendly validation errors (incomplete expression, undefined, infinite), empty states in dashboard widgets, duplicate-widget confirmation, dashboard export/import (JSON).
-New features: calculator memory (MC/MR/M+/M−) and `ans`/`mem` variables; graph root detection, live coordinate read-out, parameter slider, PNG export; t-tests (one-sample and Welch) with p-values; loan amortization schedule + principal/interest pie; programmer integer width (8-64 bit) and signed/unsigned views, bit grouping, IEEE-754 float32/float64 visualiser, kB vs KiB tables; AI results can be sent to the Calculator or plotted.
-Tests: `tests/run_tests.sh` builds and runs 451 numerical checks (parser, statistics vs independently computed references, all 145 calculators) with only a C++17 compiler.
+---
 
-## v3.1: responsive layout + Finance
-Every page now adapts to the window: multi-column pages stack vertically below 900 px, pages scroll instead of clipping, the sidebar collapses to icons below 1050 px, the header shortens, and the Home tiles, Dashboard cards and Finance cards re-flow to 1-4 columns.
-Finance: SVG icon tiles you can click to show/hide several calculators at once (Loan EMI, Amortization schedule with pie, Compound + SIP, Tax/GST, NPV & IRR, Inflation & purchasing power).
+## Download
 
-## v3.2
-Icons: every section now has SVG icons (Hub categories and calculators, Math Lab, Statistics, Programmer, AI, Converter, Calculator panels, Dashboard widgets).
-New: Hub favourites (star a calculator, find it under "Favourites"), history search + Copy result, hash/encoding tool (MD5, SHA-1, SHA-256, Base64, URL), unit converter with 4 more categories (pressure, power, volume, angle) and a precision control, 3 more Finance calculators (Savings goal, Loan comparison, Break-even).
+Get the latest build from the [Releases page](https://github.com/arshc0der/CustCalc-Smart-Calculator/releases/latest).
 
-## v3.3: Science Lab
-New tab with 11 cards: root finder (bisection + Newton), limits, Lagrange interpolation, ODE solver (RK4), Monte Carlo integration, complex numbers, molecular weight, chemical-equation balancer, one-way ANOVA, chi-square test, bootstrap confidence interval. 29 more Hub calculators (relativity, de Broglie, Bernoulli, Reynolds, Carnot, Coulomb, Nernst, power-factor correction, RLC impedance, beam reactions, pump power and more). The numerical cores (`pro/numerics.h`, `pro/chem.h`) are Qt-free and covered by `tests/run_tests.sh`.
+| Package | File | Best for |
+|---|---|---|
+| Installer | `CustCalc_4.1.2_WIN_SETUP.exe` | Most users. Start menu entry, optional desktop shortcut, clean uninstall. |
+| Portable | `CustCalc_4.1.2_WIN_NOSETUP.zip` | No installation. Extract the archive and run `CustCalc.exe`. |
 
-## v3.4: one design for every tool page + smoother motion
-Finance, Math Lab and Science Lab now share the same tile-and-card design: tap an icon tile to show or hide a tool, open several at once, cards fade and grow in/out, and the grid re-flows to the window. New tools: LU decomposition, linear system solver, multiple regression, correlation test (r, t, p), z-test, Copy as LaTeX, Export history as Markdown.
+Verify your download against the SHA-256 checksums published with each release.
 
-## v3.5
-Developer Tools tab (regex tester, encode/decode, CRC-32/Adler-32/MD5/SHA-256, Unix timestamp and dates, colour converter, chmod calculator, text to binary). Math Lab: polynomial roots (complex too) and polynomial curve fit. Science Lab: Mann-Whitney U, F-test, outlier detector, stoichiometry (limiting reagent). Finance: XIRR, progressive tax slabs. Graph: polar and parametric modes. All numerical cores are Qt-free and covered by `tests/run_tests.sh` (628 checks).
+---
 
-## v3.6: visuals
-Animated gradient banner on Home; live pictures inside the Calculator Hub for Circle, Rectangle, Triangle, Pythagoras, Sphere, Cylinder, Cone, Trapezoid (drawn to scale), Quadratic (parabola with roots), Projectile (trajectory), BMI (colour gauge), Loan EMI (principal/interest donut), Compound interest (growth curve). 30 more calculators (3 in each category).
+## Screenshots
 
-## v3.7: Cloud & Backup (optional, no account)
-Backup file (save / restore-and-merge), sync folder (Dropbox, OneDrive, iCloud, Google Drive, any synced folder; keeps the 5 newest copies and merges newer data from other computers; optional auto-sync every 5 minutes and on close) and WebDAV upload/download (Nextcloud, ownCloud). Project names from a backup are sanitised so a malicious backup cannot write outside the projects folder. The window size and last tab are remembered. Not tested against a real WebDAV server.
+<div align="center">
 
-## v3.8
-Math Lab: Taylor series (exact, via truncated power-series arithmetic: exp, sin, cos, tan, ln, log, sqrt, cbrt, powers, quotients with removable poles), eigenvalues (real and complex, up to 8x8), matrix product. Science Lab: Wilcoxon signed-rank test. First-run welcome tour and keyboard-shortcut guide (F1, also in Ctrl+K search). 807 automated checks.
+**Home**
 
-## 4.1.2 (this release)
-See `CHANGELOG.md`. If the 3D (OpenGL) tab cannot start on your graphics driver, the app says so and switches to the software 3D view automatically. To force software rendering for the whole app, set the environment variable `QT_OPENGL=software` before starting it.
-Build: open `CustCalc.pro` in Qt Creator (Qt 5.15+ or Qt 6 with the Svg, Network and OpenGL Widgets modules) and run. `tests/run_tests.sh` runs 807 numerical checks without Qt.
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/01-home.png" alt="CustCalc home screen" width="92%" />
 
-## Status / roadmap
-The engine was compiled and tested with g++. The Qt UI code was written without a Qt toolchain available, so the first build may need small fixes.
-Not built yet: draggable/rotatable 3D vectors and matrix-transform visuals, live camera capture, live currency rates, symbolic algebra solver, electrical/mechanical/chemistry formula packs, installer + CI.
+<br /><br />
+
+**Dashboard**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/02-dashboard.png" alt="CustCalc dashboard" width="92%" />
+
+<br /><br />
+
+**2D graphing**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/03-graph-2d.png" alt="2D graph plotter" width="92%" />
+
+<br /><br />
+
+**3D surface**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/04-graph-3d-surface.png" alt="3D surface viewer" width="92%" />
+
+<br /><br />
+
+**3D wireframe**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/05-graph-3d-wireframe.png" alt="3D wireframe view" width="92%" />
+
+<br /><br />
+
+**Statistics**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/06-statistics.png" alt="Statistics tools" width="92%" />
+
+<br /><br />
+
+**Math Lab**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/07-math-lab.png" alt="Math Lab" width="92%" />
+
+<br /><br />
+
+**Finance**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/08-finance.png" alt="Finance calculators" width="92%" />
+
+<br /><br />
+
+**Whiteboard**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/09-whiteboard.png" alt="Whiteboard" width="92%" />
+
+<br /><br />
+
+**Calculator Hub**
+
+<img src="https://raw.githubusercontent.com/arshc0der/CustCalc-Smart-Calculator/refs/heads/main/store-assets/store-screenshots/screenshots/10-calculator-hub.png" alt="Calculator Hub" width="92%" />
+
+</div>
+
+---
+
+## Features
+
+### Calculator and expression engine
+- Basic, Scientific, Engineering (physics constants) and Statistical modes
+- Step-by-step trace that shows how every result was reached
+- Memory keys (MC, MR, M+, M-) plus `ans` and `mem` variables
+- History with search, copy result, and export as Markdown
+- Spotlight-style search (`Ctrl+K`) that opens any tool and solves maths typed in plain words
+- Copy results as LaTeX
+
+### Graphing
+- Up to four colored 2D equations at once, with pan, zoom and an animated parameter
+- Polar and parametric modes, root detection, live coordinate read-out, PNG export
+- Lit 3D surface viewer (OpenGL, 64x64 mesh) with rotate, zoom and auto-rotate
+- Automatic software 3D wireframe fallback when OpenGL is unavailable
+
+### Calculator Hub
+- 200+ calculators in 10 categories: Math, Geometry, Finance, Health, Physics, Electrical, Mechanical, Chemistry, Statistics and Programmer
+- Search, favourites, and live pictures for geometry, projectile, quadratic, BMI, loan and compound-interest calculators
+- What-if sensitivity chart on every calculator
+- Add your own calculator with a single line in `pro/catalog.h`
+
+### Statistics and Science Lab
+- Summary statistics, quartiles, IQR, variance, skewness, histogram, regression with r and R2
+- Normal, binomial and Poisson distributions
+- t-tests, z-test, F-test, one-way ANOVA, chi-square, Mann-Whitney U, Wilcoxon signed-rank, correlation test, bootstrap confidence intervals, outlier detection
+- Root finder, limits, interpolation, ODE solver (RK4), Monte Carlo integration, complex numbers, molecular weight, equation balancer, stoichiometry
+
+### Math Lab
+- Vectors (dot, cross, angle), matrices (determinant, inverse, transpose, product, LU decomposition, eigenvalues)
+- Linear system solver, multiple regression, polynomial roots and curve fit
+- Numerical derivative and integral, exact Taylor series
+
+### Finance
+- Loan EMI with amortization schedule, compound interest and SIP, tax and GST, progressive tax slabs
+- NPV, IRR and XIRR, inflation and purchasing power, savings goal, loan comparison, break-even
+
+### Whiteboard for teachers and creators
+- Pen, highlighter, eraser, shapes, arrows and text in 8 colors
+- White, grid, blackboard and dark backgrounds, undo and redo
+- Insert the current graph, export PNG, save projects with notes
+
+### Data Sheet
+- 200 x 26 spreadsheet-style grid with formula bar and cell references
+- CSV import and export, sort, clean, remove duplicates
+- 7 chart types: line, area, bar, scatter, histogram, pie and box plot
+
+### Developer and programmer tools
+- Binary, octal, decimal and hex, bitwise operations, integer widths 8 to 64 bit
+- IEEE-754 float32 and float64 visualiser
+- Regex tester, hashing (MD5, SHA-1, SHA-256, CRC-32), Base64 and URL encoding, Unix timestamps, color converter, chmod calculator
+
+### Unit converter
+- 18 categories including temperature, pressure, power, force, torque, density, frequency and cooking
+- An "every unit at once" table and precision control
+
+### Productivity
+- Customizable dashboard with calculator, graph, loan, statistics, notes, stopwatch, checklist and clock widgets
+- PDF report export (history, steps, statistics, graph, notes, whiteboard)
+- Backup, sync folder (Dropbox, OneDrive, iCloud, Google Drive) and optional WebDAV; no account needed
+- System, Light and Dark appearance, 5 accent colors, resizable and responsive layout
+- Offline plain-English assistant; optional online tutor using your own API key
+
+---
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+K` | Open search and command palette |
+| `Ctrl+1` ... `Ctrl+9` | Jump to a tab |
+| `F1` | Open the shortcut guide |
+| `Enter` | Plot the equation in the Graph page |
+
+---
+
+## System requirements
+
+| | Minimum |
+|---|---|
+| Operating system | Windows 10 or Windows 11 (64-bit) |
+| Graphics | OpenGL-capable GPU recommended; software rendering is used automatically if unavailable |
+| Disk space | Under 100 MB |
+| Network | Not required (only for optional online features) |
+
+---
+
+## Build from source
+
+**Requirements:** Qt 5.15+ or Qt 6 with the **Svg**, **Network** and **OpenGL Widgets** modules, and a C++17 compiler.
+
+```bash
+git clone https://github.com/arshc0der/CustCalc-Smart-Calculator.git
+cd CustCalc-Smart-Calculator
+qmake CustCalc.pro
+make            # or mingw32-make / nmake on Windows
+```
+
+Or open `CustCalc.pro` in Qt Creator and press Run. MSVC builds use `/utf-8`, which is already set in the project file.
+
+---
+
+## Testing
+
+The numerical cores are Qt-free, so the test suite needs only a C++17 compiler.
+
+```bash
+./tests/run_tests.sh      # builds and runs 807 numerical checks
+python tests/check_project.py   # project consistency checks
+```
+
+---
+
+## Project structure
+
+```
+CustCalc-Smart-Calculator/
+  main.cpp              Application entry point
+  custcalc.*            Classic calculator and unit converter window
+  settingsdashboard.*   Settings dashboard
+  pro/
+    prowindow.*         Main shell, navigation, pages
+    prowidgets.*        Plotter, charts and custom widgets
+    glsurface.*         OpenGL 3D surface
+    expr.*              Expression engine with step trace
+    catalog.h           Calculator Hub catalogue
+    stats.h numerics.h chem.h latex.h devtools.h sync.h
+  resources/            Icons, brand assets, SVG tiles
+  tests/                Numerical tests and project checks
+  CustCalc.pro          qmake project file
+```
+
+---
+
+## Troubleshooting
+
+**The 3D view is blank or fails to start.**
+CustCalc switches to the software 3D view automatically. To force software rendering for the whole app, set the environment variable `QT_OPENGL=software` before starting it.
+
+**Windows SmartScreen shows a warning.**
+The application is not yet code-signed. Choose "More info", then "Run anyway", after verifying the checksum.
+
+**Equation from an image does nothing.**
+The OCR feature needs the `tesseract` program installed and available on your PATH.
+
+---
+
+## Roadmap
+
+- [ ] Draggable and rotatable 3D vectors, matrix-transform visuals
+- [ ] Live currency rates
+- [ ] Symbolic algebra solver
+- [ ] Live camera capture
+- [ ] Expanded electrical, mechanical and chemistry formula packs
+- [ ] Continuous integration builds
+
+See [CHANGELOG.md](CHANGELOG.md) for what has shipped.
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository and create a branch: `git checkout -b feature/my-change`
+2. Make your change and run `./tests/run_tests.sh`
+3. Commit with a clear message and open a pull request
+
+Good first contributions: a new calculator (one line in `pro/catalog.h` plus its formula), translations, bug reports with a screenshot, and documentation.
+
+Found a bug or have an idea? [Open an issue](https://github.com/arshc0der/CustCalc-Smart-Calculator/issues/new).
+
+<a href="https://github.com/arshc0der/CustCalc-Smart-Calculator/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=arshc0der/CustCalc-Smart-Calculator" alt="Contributors" />
+</a>
+
+---
+
+## Privacy
+
+CustCalc does not collect, store or share personal data. Everything runs on your device, and preferences are stored locally. Read the full [Privacy Policy](privacy-policy.md).
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+---
+
+## Star history
+
+<a href="https://star-history.com/#arshc0der/CustCalc-Smart-Calculator&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=arshc0der/CustCalc-Smart-Calculator&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=arshc0der/CustCalc-Smart-Calculator&type=Date" />
+    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=arshc0der/CustCalc-Smart-Calculator&type=Date" width="85%" />
+  </picture>
+</a>
+
+<div align="center">
+
+If CustCalc is useful to you, please consider giving it a star.
+
+[![Star on GitHub](https://img.shields.io/github/stars/arshc0der/CustCalc-Smart-Calculator?style=social)](https://github.com/arshc0der/CustCalc-Smart-Calculator)
+
+Made by [arshc0der](https://github.com/arshc0der)
+
+</div>
